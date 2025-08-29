@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equation Grid Game</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f4; }
+    #container { background: #fff; padding: 20px; border-radius: 8px; max-width: 600px; margin: auto; box-shadow: 0 2px 8px #0001; }
+    canvas { background: #fafafa; border: 1px solid #ccc; display: block; margin: 0 auto 20px; }
+    .question { font-size: 1.2em; margin-bottom: 10px; }
+    .input-row { margin-bottom: 10px; }
+    #solution { display: none; background: #e8f5e9; padding: 10px; border-radius: 5px; margin-top: 10px; }
+    button { padding: 6px 16px; border: none; border-radius: 4px; background: #1976d2; color: #fff; cursor: pointer; font-size: 1em; }
+    button:active { background: #1565c0; }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <canvas id="grid" width="400" height="400"></canvas>
+    <div class="question" id="question"></div>
+    <div class="input-row">
+      <input type="text" id="userAnswer" placeholder="Enter your answer here">
+      <button id="checkBtn">Check</button>
+    </div>
+  <button id="showSolutionBtn">Show Solution</button>
+  <div id="solution"></div>
+  <button id="nextBtn" style="display:none; margin-top:10px;">Next Question</button>
+  </div>
+  <script>
+    // Grid and line setup
+  const canvas = document.getElementById('grid');
+  const ctx = canvas.getContext('2d');
+  let size = 600; // Make grid bigger
+  const gridMin = -10, gridMax = 10;
+  let gridStep = (size / (gridMax - gridMin));
+
+  // Slope and intercept for the line
+  let m = 2;
+  let b = 5;
+
+  function toCanvasX(x) { return (x - gridMin) * gridStep; }
+  function toCanvasY(y) { return size - (y - gridMin) * gridStep; }
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, size, size);
+      ctx.strokeStyle = '#ddd';
+      ctx.lineWidth = 1;
+      for (let i = gridMin; i <= gridMax; i++) {
+        // Vertical lines
+        ctx.beginPath();
+        ctx.moveTo(toCanvasX(i), 0);
+        ctx.lineTo(toCanvasX(i), size);
+        ctx.stroke();
+        // Horizontal lines
+        ctx.beginPath();
+        ctx.moveTo(0, toCanvasY(i));
+        ctx.lineTo(size, toCanvasY(i));
+        ctx.stroke();
+      }
+      // Axes
+      ctx.strokeStyle = '#888';
+      ctx.lineWidth = 2;
+      // y-axis
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(0), 0);
+      ctx.lineTo(toCanvasX(0), size);
+      ctx.stroke();
+      // x-axis
+      ctx.beginPath();
+      ctx.moveTo(0, toCanvasY(0));
+      ctx.lineTo(size, toCanvasY(0));
+      ctx.stroke();
+    }
+
+    function drawLine() {
+      ctx.strokeStyle = '#1976d2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let x1 = gridMin, y1 = m * x1 + b;
+      let x2 = gridMax, y2 = m * x2 + b;
+      ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+      ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+      ctx.stroke();
+    }
+
+
+
+    // Game logic
+  let currentX, currentY, isOnLine;
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function newQuestion() {
+      // Randomize slope (m) and intercept (b) for each new question
+      m = randomInt(-5, 5);
+      while (m === 0) m = randomInt(-5, 5); // avoid zero slope
+      b = randomInt(-10, 10);
+
+      // 50% chance to pick a point on the line, 50% off the line
+      if (Math.random() < 0.5) {
+        // On the line
+        currentX = randomInt(gridMin, gridMax);
+        currentY = m * currentX + b;
+        isOnLine = true;
+      } else {
+        // Off the line
+        currentX = randomInt(gridMin, gridMax);
+        let yLine = m * currentX + b;
+        // Pick a y not on the line
+        do {
+          currentY = randomInt(gridMin, gridMax);
+        } while (currentY === yLine);
+        isOnLine = false;
+      }
+      drawGrid();
+      drawLine();
+      // No point drawn!
+      document.getElementById('question').textContent = `Is the point (${currentX}, ${currentY}) on the line y = ${m}x + ${b}? (yes/no)`;
+      document.getElementById('userAnswer').value = '';
+      document.getElementById('solution').style.display = 'none';
+      document.getElementById('solution').innerHTML = '';
+    }
+
+    document.getElementById('checkBtn').onclick = function() {
+      const userAns = document.getElementById('userAnswer').value.trim().toLowerCase();
+      let correct = (isOnLine && userAns === 'yes') || (!isOnLine && userAns === 'no');
+      if (userAns !== 'yes' && userAns !== 'no') {
+        alert('Please answer "yes" or "no".');
+        return;
+      }
+      let msg = correct ? 'Correct!' : 'Incorrect. Try again or view the solution.';
+      alert(msg);
+      document.getElementById('nextBtn').style.display = 'inline-block';
+    };
+
+    document.getElementById('showSolutionBtn').onclick = function() {
+      let explanation = `<b>Step 1:</b> The equation of the line is <b>y = ${m}x + ${b}</b>.<br>`;
+      explanation += `<b>Step 2:</b> Take the x value from the point: <b>x = ${currentX}</b>.<br>`;
+      explanation += `<b>Step 3:</b> Substitute x into the equation: <b>y = ${m} × ${currentX} + ${b}</b>.<br>`;
+      explanation += `<b>Step 4:</b> Calculate: <b>${m} × ${currentX} = ${m*currentX}</b>, then <b>${m*currentX} + ${b} = ${m*currentX + b}</b>.<br>`;
+      explanation += `<b>Step 5:</b> The calculated y value is <b>${m*currentX + b}</b>.<br>`;
+      explanation += `<b>Step 6:</b> Compare this with the y value from the point: <b>${currentY}</b>.<br>`;
+      if (isOnLine) {
+        explanation += `<b>Conclusion:</b> Since <b>${currentY} = ${m*currentX + b}</b>, the point <b>is on the line</b>.`;
+      } else {
+        explanation += `<b>Conclusion:</b> Since <b>${currentY} ≠ ${m*currentX + b}</b>, the point <b>is not on the line</b>.`;
+      }
+      const solDiv = document.getElementById('solution');
+      solDiv.innerHTML = explanation;
+      solDiv.style.display = 'block';
+    };
+  document.getElementById('nextBtn').onclick = function() {
+    document.getElementById('nextBtn').style.display = 'none';
+    newQuestion();
+  };
+
+  // Make grid bigger and update gridStep
+  canvas.width = size;
+  canvas.height = size;
+  gridStep = (size / (gridMax - gridMin));
+  // Start
+  document.getElementById('nextBtn').style.display = 'none';
+  newQuestion();
+  </script>
+</body>
+</html>
